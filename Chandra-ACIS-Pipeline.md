@@ -63,7 +63,7 @@ This creates `repro/acisf{obsid}_repro_evt2.fits` and associated products.
 
 ---
 
-## aprates — the statistical engine
+## `aprates`
 
 `aprates` (Primini & Kashyap 2014, ApJ 796, 24) implements a full Bayesian photon flux estimator for Chandra. It:
 - Uses the 2-D Chandra PSF from the CALDB (not a simple analytical model)
