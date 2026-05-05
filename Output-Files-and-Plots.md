@@ -88,15 +88,11 @@ Purpose: check for chip gaps (zero-exposure pixels), vignetting uniformity, and 
 
 **File**: `regions_{label}_{band}keV.png` and `.pdf`
 
-A 300 dpi sky image (smoothed 2-D event histogram) with aperture overlays:
+A 300 dpi sky image with aperture overlays:
 
 - **Tomato circle** — source aperture (solid, lw=2.2)
 - **Orange circles** — background annulus outer and inner edges (solid/dashed, lw=2.0)
 - **Compass rose and scale bar** — orientation and angular scale
-
-The PDF version is suitable for publication figures.
-
-All four telescopes use the same colour scheme: **tomato** for source, **orange** for background.
 
 ---
 
@@ -104,8 +100,8 @@ All four telescopes use the same colour scheme: **tomato** for source, **orange*
 
 | Column | Method | Recommended? |
 |--------|--------|-------------|
-| `CR_marg_aperture` | Bayesian marginalised (Kraft et al. 1991 extended) | ✅ Primary result |
-| `CR_marg_total` | Same, EEF-corrected total source rate | ✅ Primary result when EEF available |
+| `CR_marg_aperture` | Bayesian marginalised (Kraft et al. 1991 extended) | **Primary result** |
+| `CR_marg_total` | Same, EEF-corrected total source rate | **Primary result** when EEF available |
 | `CR_gehrels_aperture` | Gehrels (1986) approximation | Cross-check only |
 | `CR_gehrels_total` | Gehrels + EEF | Cross-check only |
 | `CR_net` / `CR_sigma` | Point estimate (not an UL) | Sanity check; may be negative |
