@@ -172,14 +172,6 @@ Make sure you downloaded the observation from the Chandra archive in the standar
 
 ---
 
-## Plot issues
-
-### Plots are blank or very sparse
-
-**Cause**: The source has very few counts (0–3) — this is typical for a non-detection. A sparse radial profile is expected.
-
-**Cause 2**: The source position is wrong. Check the region image (`regions_*.png`) and confirm the source aperture is at the right place.
-
 ### `ImportError: cannot import name 'radial_profile' from 'xray_uplim.plots'`
 
 **Fix**: Reinstall the package:
@@ -202,16 +194,5 @@ Check:
 
 This is unusual but can happen at very low N_src (0 or 1) when N_bkg is also very small, because the background uncertainty is large and the marginalized result is more conservative than the Gehrels approximation in this regime.
 
-### Why is CR_marg_total = CR_marg_aperture / EEF?
-
-Yes — these are mathematically equivalent (see [Statistical Methods](Statistical-Methods) §6). Both are printed in the output; they will always agree numerically.
 
 ---
-
-## Getting help
-
-If you encounter an error not listed here, please open an issue on GitHub with:
-- The full terminal output (copy-paste the Python traceback)
-- Your operating system and Python version (`python --version`)
-- The telescope, obsid, and energy band you were using
-- Whether you were using the GUI or CLI
