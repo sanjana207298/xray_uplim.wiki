@@ -65,7 +65,7 @@ run_uplim(
 
 | Observatory | Instruments | EEF source | Notes |
 |-------------|-------------|------------|-------|
-| NuSTAR | FPMA, FPMB | CALDB King-profile PSF | Both modules combined automatically |
+| NuSTAR | FPMA, FPMB | CALDB PSF | Both modules combined automatically |
 | Swift XRT | PC mode, WT mode | Bundled `psfconst_xrt.fits` | Mode auto-detected from event file |
 | XMM-Newton | MOS1, MOS2, pn | SAS CCF PSF files | Results per instrument, not combined |
 | Chandra ACIS | ACIS-S, ACIS-I | CIAO `aprates` + CALDB | Full Bayesian flux via `aprates` |
@@ -76,6 +76,6 @@ run_uplim(
 
 The primary upper limit is **Bayesian marginalized** (Kraft, Burrows & Nousek 1991; extended to marginalise over background), which integrates over the unknown background rate using a Gamma prior informed by the raw background counts. A Gehrels (1986) closed-form estimate is always printed as a cross-check.
 
-**Area ratio** — the conversion factor between background and source aperture — is computed from the **exposure map** (not just geometry), correctly accounting for vignetting differences between the source and background positions.
+**Area ratio** — the conversion factor between background and source aperture — is computed from the **exposure map**, accounting for vignetting differences between the source and background positions.
 
-See [Statistical Methods](Statistical-Methods) for full equations and citations.
+See [Statistical Methods](Statistical-Methods) for full equations.
