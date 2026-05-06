@@ -71,9 +71,9 @@ print(result["count_rate_ul_total"])  # total count-rate UL (cts/s)
 
 | Page | Contents |
 |------|----------|
-| [Installation](Installation) | conda / venv setup, pip, editable install |
+| [Installation](Installation) | conda / venv setup, install and dependencies|
 | [External Software Setup](External-Software-Setup) | HEASoft+CALDB, SAS+CCF, CIAO |
-| [Statistical Methods](Statistical-Methods) | All equations, citations, EEF definition |
+| [Statistical Methods](Statistical-Methods) | Equations used |
 | [NuSTAR Pipeline](NuSTAR-Pipeline) | Energy bands, 2D PSF, FPMA+FPMB combining |
 | [Swift XRT Pipeline](Swift-XRT-Pipeline) | PSF, PC mode, energy bands |
 | [XMM-Newton EPIC Pipeline](XMM-Newton-EPIC-Pipeline) | SAS preprocessing, MOS/pn, CCF PSF |
