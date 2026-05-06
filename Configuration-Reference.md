@@ -190,7 +190,7 @@ XMM = dict(
 | `"soft"` | 0.5–2.0 keV |
 | `"medium"` | 1.0–2.0 keV |
 | `"hard"` | 2.0–10.0 keV |
-| `"full"` | 0.5–10.0 keV |
+| `"full"` | 0.2–12.0 keV |
 | `(e_lo, e_hi)` | Custom (keV) |
 
 ---
