@@ -1,6 +1,6 @@
 # XMM-Newton EPIC Pipeline
 
-This page documents how **xray_uplim** processes XMM-Newton EPIC observations to produce a count-rate upper limit. It covers the full SAS preprocessing workflow, the instruments supported (MOS1, MOS2, pn), how the CCF-based PSF is used, and the handling of MOS1+MOS2 combining.
+This page documents how **xray_uplim** processes XMM-Newton EPIC observations to produce a count-rate upper limit. It covers the full SAS preprocessing workflow, the instruments supported (MOS1, MOS2, pn), and how the CCF-based PSF is used.
 
 **Requirements**: SAS installed and initialised, with a current CCF database. See [External Software Setup](External-Software-Setup).
 
