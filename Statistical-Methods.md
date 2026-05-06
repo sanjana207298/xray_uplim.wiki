@@ -180,7 +180,7 @@ The `xray_uplim` output CSV provides all per-observation columns ($N_\text{src}$
 
 ## NuSTAR PSF Off-Axis Interpolation
 
-The NuSTAR CALDB provides 2D PSF images at a discrete set of off-axis angles $\theta$. For a source at off-axis angle $\theta$ that falls between two tabulated values $\theta_\text{lo}$ and $\theta_\text{hi}$, the PSF image is obtained by bilinear (linear) interpolation:
+The NuSTAR CALDB provides 2D PSF images at a discrete set of off-axis angles $\theta$. For a source at off-axis angle $\theta$ that falls between two tabulated values $\theta_\text{lo}$ and $\theta_\text{hi}$, the PSF image is obtained by bilinear interpolation:
 
 $$\text{PSF}(\theta) = \text{PSF}_\text{lo} + \frac{\theta - \theta_\text{lo}}{\theta_\text{hi} - \theta_\text{lo}} \left(\text{PSF}_\text{hi} - \text{PSF}_\text{lo}\right)$$
 
@@ -188,15 +188,19 @@ The interpolation is applied pixel-by-pixel to the 2D image array. The interpola
 
 ---
 
-## Swift XRT King Profile
+## Swift XRT PSF — King + Gaussian Profile
 
-The Swift XRT PSF is described by a King profile:
+The Swift XRT PSF is modelled as a mixture of a Gaussian and a King profile:
 
-$$\text{PSF}(r) = A\left[1 + \left(\frac{r}{r_c}\right)^2\right]^{-\alpha}$$
+$$\text{PSF}(r) = P_0 \cdot \mathcal{G}(r;\,P_1) + (1 - P_0) \cdot \left[1 + \left(\frac{r}{P_2}\right)^2\right]^{-P_3}$$
 
-where $r_c$ is the core radius and $\alpha$ is the power-law slope. These parameters are energy-dependent and are stored in the bundled file `psfconst_xrt.fits`. On-axis, the Gaussian component of the full PSF model is negligible, so the profile reduces to a pure King profile to good approximation.
+where $P_0$ is the Gaussian fraction, $P_1$ is the Gaussian sigma, $P_2$ is the King core radius $r_c$, and $P_3$ is the King slope $\eta$. Each of the four parameters is a bilinear function of energy $E$ (keV) and off-axis angle $\theta$ (arcmin):
 
-The EEF is computed by analytically integrating this profile from $r = 0$ to $r = r_\text{src}$, then normalizing by the integral to infinity.
+$$P_i = C_0 + C_1\,(10\theta) + C_2\,(10E) + C_3\,(10\theta)(10E)$$
+
+The 16 coefficients are stored in the bundled file `psfconst_xrt.fits` (Moretti et al. 2005), mirroring the implementation in XIMAGE's `swift_psf.c`. In all current calibrations $P_0 = 0$, so the Gaussian term vanishes and the EEF reduces to:
+
+$$\text{EEF}(r) = 1 - \left[1 + \left(\frac{r}{r_c}\right)^2\right]^{1-\eta}$$
 
 **References**: King 1962, AJ 67, 471; Moretti et al. 2005, SPIE 5898; Gehrels et al. 2004, ApJ 611, 1005.
 
@@ -206,13 +210,17 @@ The EEF is computed by analytically integrating this profile from $r = 0$ to $r 
 
 For Chandra, xray_uplim calls the CIAO tool `aprates` (Primini & Kashyap 2014, ApJ 796, 24) as its primary method. `aprates` implements a Bayesian posterior that marginalizes over background and also accounts for PSF calibration internally using the Chandra CALDB. The tool returns the upper limit directly.
 
-When `aprates` is not available (CIAO not installed or initialised), xray_uplim falls back to the Bayesian marginalized method described above, using a pre-computed EEF from CIAO tools.
+When `aprates` is not available (CIAO not installed or initialised), `xray_uplim` falls back to the Bayesian marginalized method, using a Gaussian EEF model:
+
+$$\text{EEF}(r) = 1 - \exp\!\left(-\frac{r^2}{2\sigma^2}\right)$$
+
+where $\sigma$ is derived from the PSF FWHM supplied in the configuration. This is accurate on-axis but becomes approximate for off-axis sources where the Chandra PSF degrades.
 
 **References**: Primini & Kashyap 2014, ApJ 796, 24; Weisskopf et al. 2002, PASP 114, 1.
 
 ---
 
-## Summary of References
+## References
 
 | Method / Quantity | Reference |
 |-------------------|-----------|
