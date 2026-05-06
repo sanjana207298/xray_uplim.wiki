@@ -117,25 +117,25 @@ Contains the same rows and columns as the CSV in a single formatted worksheet.
 
 Three plot types are produced for NuSTAR, Swift XRT, and XMM-Newton. Chandra produces only the regions plot.
 
-### Radial profile — `radial_{label}_{e_lo}-{e_hi}keV.png`
+### Radial profile — `radial_{label}_{e_lo}-{e_hi}keV.pdf`
 
 Log-scale radial surface-density profile of events around the source position. Shows source aperture, background annulus inner and outer radii, and PSF half-FWHM as vertical lines. A flat profile inside the source aperture (matching the background level) confirms a non-detection.
 
-Saved as **PNG only**.
+Saved as **PDF only**.
 
 `label` is the instrument name: `FPMA`, `FPMB`, `MOS1`, `MOS2`, `PN`, or `XRT`.
 
-### Exposure-map histogram — `expmap_hist_{label}.png`
+### Exposure-map histogram — `expmap_hist_{label}.pdf`
 
 Histogram of exposure-map pixel values inside the source aperture, with vertical lines for the median, mean, and PSF-weighted mean. The line for the statistic selected via `exp_stat` is labelled `[PRIMARY]`.
 
-Saved as **PNG only**.
+Saved as **PDF only**.
 
-### Region image — `regions_{label}_{e_lo}-{e_hi}keV.png` and `.pdf`
+### Region image — `regions_{label}_{e_lo}-{e_hi}keV.pdf`
 
-Raw event count map with source aperture and background region overlaid. Axes are labelled in RA/Dec (J2000) when the source position is available. Saved as **both PNG (300 dpi) and PDF (vector)** — the PDF is suitable for direct inclusion in papers.
+Raw event count map with source aperture and background region overlaid. Axes are labelled in RA/Dec (J2000) when the source position is available. 
 
-For Chandra, the filename is `chandra_regions_{obsid}_{e_lo}-{e_hi}keV.png` (**PNG only**, no PDF).
+For Chandra, the filename is `chandra_regions_{obsid}_{e_lo}-{e_hi}keV.pdf` (**PDF only**).
 
 ---
 
@@ -145,13 +145,12 @@ For Chandra, the filename is `chandra_regions_{obsid}_{e_lo}-{e_hi}keV.png` (**P
 |------|-----------|--------|
 | `<tel>_uplim_<obsid>.csv` | All | CSV |
 | `<tel>_uplim_<obsid>.xlsx` | All | Excel |
-| `radial_{label}_{e_lo}-{e_hi}keV.png` | NuSTAR, Swift, XMM | PNG |
-| `expmap_hist_{label}.png` | NuSTAR, Swift, XMM | PNG |
-| `regions_{label}_{e_lo}-{e_hi}keV.png` | NuSTAR, Swift, XMM | PNG |
-| `regions_{label}_{e_lo}-{e_hi}keV.pdf` | NuSTAR, Swift, XMM | PDF (vector) |
-| `chandra_regions_{obsid}_{e_lo}-{e_hi}keV.png` | Chandra | PNG |
+| `radial_{label}_{e_lo}-{e_hi}keV.png` | NuSTAR, Swift, XMM | PDF |
+| `expmap_hist_{label}.png` | NuSTAR, Swift, XMM | PDF |
+| `regions_{label}_{e_lo}-{e_hi}keV.pdf` | NuSTAR, Swift, XMM | PDF |
+| `chandra_regions_{obsid}_{e_lo}-{e_hi}keV.png` | Chandra | PDF |
 
-Energy values in filenames are formatted to one decimal place, e.g. `regions_FPMA_3.0-79.0keV.png`.
+Energy values in filenames are formatted to one decimal place, e.g. `regions_FPMA_3.0-79.0keV.pdf`.
 
 ---
 
@@ -161,13 +160,11 @@ Energy values in filenames are formatted to one decimal place, e.g. `regions_FPM
 80802504004/ul_products/
 ├── nustar_uplim_80802504004.csv
 ├── nustar_uplim_80802504004.xlsx
-├── radial_FPMA_3.0-79.0keV.png
-├── radial_FPMB_3.0-79.0keV.png
-├── expmap_hist_FPMA.png
-├── expmap_hist_FPMB.png
-├── regions_FPMA_3.0-79.0keV.png
+├── radial_FPMA_3.0-79.0keV.pdf
+├── radial_FPMB_3.0-79.0keV.pdf
+├── expmap_hist_FPMA.pdf
+├── expmap_hist_FPMB.pdf
 ├── regions_FPMA_3.0-79.0keV.pdf
-├── regions_FPMB_3.0-79.0keV.png
 └── regions_FPMB_3.0-79.0keV.pdf
 ```
 
@@ -177,5 +174,5 @@ Energy values in filenames are formatted to one decimal place, e.g. `regions_FPM
 26631/ul_products/
 ├── chandra_uplim_26631.csv
 ├── chandra_uplim_26631.xlsx
-└── chandra_regions_26631_0.3-10.0keV.png
+└── chandra_regions_26631_0.3-10.0keV.pdf
 ```
