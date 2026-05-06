@@ -31,16 +31,7 @@ The primary method for Chandra is the CIAO tool **`aprates`** (Primini & Kashyap
 
 ### Calibration Distinction
 
-It is important to note that the statistical calculation performed by `aprates` is analytical/Bayesian — but the **EEF and PSF fraction** values it uses as input are derived from the Chandra CALDB. The method is not approximating the PSF analytically; it is using real calibration data.
-
-This is analogous to the other telescopes in xray_uplim:
-
-| Telescope | Statistical method | PSF/EEF source |
-|-----------|--------------------|----------------|
-| NuSTAR | Bayesian marginalized (numerical) | CALDB 2D PSF images |
-| Swift XRT | Bayesian marginalized (numerical) | Bundled `psfconst_xrt.fits` (King profile) |
-| XMM-Newton | Bayesian marginalized (numerical) | SAS CCF PSF files |
-| **Chandra** | `aprates` (Bayesian) | Chandra CALDB (via `aprates`) |
+The statistical calculation performed by `aprates` is analytical/Bayesian but the **EEF and PSF fraction** values it uses as input are derived from the Chandra CALDB. 
 
 ### How xray_uplim Calls aprates
 
@@ -53,16 +44,6 @@ The key parameters passed to `aprates`:
 - Event file
 - Energy band (PI channel range)
 - Confidence level
-
-### aprates Output
-
-`aprates` returns:
-
-- Net source count rate and uncertainty
-- Lower and upper credible bounds at the specified CL
-- The PSF fraction (EEF) for the source aperture
-
-xray_uplim uses the upper credible bound as the count-rate upper limit.
 
 ---
 
@@ -81,8 +62,6 @@ The fallback Bayesian marginalized method uses the same equations as for other t
 $$P(S \leq S_\text{ul} \mid N_\text{src},\, N_\text{bkg},\, \alpha) = \text{CL}$$
 
 with weights $w_j = \binom{N_\text{bkg}}{j} \alpha^j \, \Gamma(N_\text{src}+j+1) / (1+\alpha)^{N_\text{src}+j+1}$, evaluated using the regularised incomplete Gamma function.
-
-The calibration distinction still applies in the fallback mode: the EEF value used is derived from Chandra CALDB data (through CIAO tools), not from a simplified analytic formula.
 
 **References**: Park et al. 2006, ApJ 652, 610; Kraft, Burrows & Nousek 1991, ApJ 374, 344.
 
@@ -143,11 +122,9 @@ chandra_repro indir=<obsid>/ outdir=<obsid>_repro/
 
 | File | Description |
 |------|-------------|
-| `results_chandra_<obsid>.csv` | Upper-limit results (see [Output Files and Plots](Output-Files-and-Plots)) |
-| `results_chandra_<obsid>.xlsx` | Same data in Excel format |
-| `eef_chandra_<band>.png/pdf` | EEF curve for the source aperture |
-| `regions_chandra_<obsid>.png/pdf` | Source and background regions on the Chandra image |
-| `uplim_chandra_<band>.png/pdf` | Count-rate upper-limit curve vs. aperture radius |
+| `chandra_uplim_{obsid}.csv` | Upper-limit results |
+| `chandra_uplim_{obsid}.xlsx` | Same data in Excel format |
+| `chandra_regions_{obsid}_{e_lo}-{e_hi}keV.png` | Sky image with source and background apertures (300 dpi) |
 
 The regions plot is always generated when `save_plots=True`.
 
@@ -162,7 +139,6 @@ Key Chandra-specific parameters (see [Configuration Reference](Configuration-Ref
 | `instrument` | `"ACIS-S"` or `"ACIS-I"` | `"ACIS-S"` |
 | `energy_band` | Band name or `(e_lo, e_hi)` tuple (keV) | `"full"` |
 | `confidence_level` | Statistical confidence level | `0.95` |
-| `stat_method` | `"aprates"` (primary) or `"marginalized"` (fallback) | `"aprates"` |
 | `src_radius_arcsec` | Source aperture radius (arcsec) | — |
 | `bkg_radius_arcsec` | Background aperture radius (arcsec) | — |
 | `ciao_path` | Override for CIAO installation path | Uses `$ASCDS_INSTALL` env var |
@@ -172,5 +148,4 @@ Key Chandra-specific parameters (see [Configuration Reference](Configuration-Ref
 ## Notes
 
 - **CIAO environment must be active**: xray_uplim calls `aprates` as a subprocess. If CIAO is installed but not sourced, set `ciao_path` in the configuration to the CIAO installation directory so xray_uplim can locate the executable.
-- **Pile-up**: Chandra ACIS can suffer pile-up for bright on-axis sources. For upper limits (non-detections), pile-up in the source aperture is not a concern. However, if there are bright nearby sources contaminating the background region, this should be checked.
 - **Off-axis PSF**: Chandra's PSF degrades significantly off-axis (> 2 arcmin). For off-axis sources, `aprates` accounts for this using the CALDB PSF model. In fallback mode, be aware that the EEF approximation may be less accurate for large off-axis angles.
