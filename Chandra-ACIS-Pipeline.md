@@ -4,7 +4,7 @@ This page documents how **xray_uplim** processes Chandra ACIS observations to pr
 
 Chandra ACIS covers 0.5–10 keV with sub-arcsecond angular resolution (on-axis). xray_uplim supports both ACIS-S and ACIS-I configurations.
 
-The primary method for Chandra is the CIAO tool **`aprates`** (Primini & Kashyap 2014), which implements a Bayesian posterior marginalising over background and uses the Chandra CALDB PSF calibration internally. When `aprates` is not available, xray_uplim falls back to the Bayesian marginalized method described in [Statistical Methods](Statistical-Methods), using an EEF pre-computed from CIAO tools.
+The primary method for Chandra is the CIAO tool **`aprates`** (Primini & Kashyap 2014), which implements a Bayesian posterior marginalising over background and uses the Chandra CALDB PSF calibration internally. When `aprates` is not available, xray_uplim falls back to the Bayesian marginalized method described in [Statistical Methods](Statistical-Methods).
 
 **Requirements**: CIAO installed and initialised, with the Chandra CALDB. See [External Software Setup](External-Software-Setup).
 
@@ -21,7 +21,6 @@ The primary method for Chandra is the CIAO tool **`aprates`** (Primini & Kashyap
 - Source region counts $N_\text{src}$
 - Background region counts $N_\text{bkg}$
 - Area ratio between source and background apertures
-- PSF fraction (EEF) within the source aperture
 
 `aprates` computes the posterior distribution of the source flux and returns upper and lower credible bounds at the specified confidence level. Internally, it uses the Chandra CALDB to model the PSF fraction for the specified source position, energy band, and observation epoch.
 
