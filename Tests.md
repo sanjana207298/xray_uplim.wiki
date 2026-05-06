@@ -17,6 +17,8 @@ We queried the [XMM Upper Limit Server](https://www.cosmos.esa.int/web/xmm-newto
 The agreement to within 0.3% confirms that the pipeline is producing correct upper limits.
 
 ![XMM pn image and apertures for SN 2012ap](regions_PN_2.0-12.0keV.png)
+<img width="965" height="980" alt="regions_PN_2 0-12 0keV" src="https://github.com/user-attachments/assets/7d6f798e-f957-42b2-9c48-0b215be4761d" />
+
 
 ---
 
