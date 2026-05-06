@@ -1,6 +1,6 @@
 # External Software Setup
 
-**xray_uplim** itself installs via pip (see [Installation](Installation)), but the analysis pipelines for NuSTAR, XMM-Newton, and Chandra require external astronomy software packages. Swift XRT does not require any external software because the PSF calibration file is bundled with xray_uplim.
+This page covers the installation and environment configuration for the external astronomy software packages required by each telescope pipeline. Swift XRT does not require any external software because the PSF calibration file is bundled with xray_uplim.
 
 ---
 
