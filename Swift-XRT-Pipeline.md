@@ -1,6 +1,6 @@
 # Swift XRT Pipeline
 
-This page documents how **xray_uplim** processes Swift XRT observations. Swift XRT is the simplest telescope to use with xray_uplim because the PSF calibration file is bundled with the package — no HEASoft installation is needed.
+This page documents how **xray_uplim** processes Swift XRT observations. Swift XRT is the simplest telescope to use with xray_uplim because the PSF calibration file is bundled with the package and no HEASoft installation is needed.
 
 **Requirements**: None beyond the xray_uplim package itself. Swift XRT event files and exposure maps can be downloaded from the UK Swift Science Data Centre (UKSSDC).
 
