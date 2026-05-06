@@ -268,11 +268,12 @@ The output CSV contains all columns needed for this calculation: `N_src`, `N_bkg
 
 | File | Description |
 |------|-------------|
-| `results_xmm_<obsid>.csv` | Per-instrument upper limits (see [Output Files and Plots](Output-Files-and-Plots)) |
-| `results_xmm_<obsid>.xlsx` | Same data in Excel format |
-| `eef_xmm_<instr>_<band>.png/pdf` | EEF curve per instrument |
-| `regions_xmm_<obsid>.png/pdf` | Source and background regions on the XMM image |
-| `uplim_xmm_<band>.png/pdf` | Count-rate upper-limit curve vs. aperture radius |
+| `xmm_uplim_{obsid}.csv` | Per-instrument upper limits |
+| `xmm_uplim_{obsid}.xlsx` | Same data in Excel format |
+| `radial_{label}_{e_lo}-{e_hi}keV.png` | Log-scale radial surface-density profile |
+| `expmap_hist_{label}.png` | Exposure-map pixel distribution in source aperture |
+| `regions_{label}_{e_lo}-{e_hi}keV.png` | Sky image with source and background apertures (300 dpi) |
+| `regions_{label}_{e_lo}-{e_hi}keV.pdf` | Vector version of sky image |
 
 The regions plot is always generated when `save_plots=True`, regardless of whether the GUI was used.
 
@@ -287,7 +288,6 @@ Key XMM-Newton-specific parameters (see [Configuration Reference](Configuration-
 | `instruments` | List: `["MOS1"]`, `["MOS2"]`, `["pn"]`, or any combination | `["MOS1","MOS2","pn"]` |
 | `energy_band` | Band name or `(e_lo, e_hi)` tuple (keV) | `"full"` |
 | `confidence_level` | Statistical confidence level | `0.95` |
-| `stat_method` | `"marginalized"`, `"kraft"`, or `"gehrels"` | `"marginalized"` |
 | `src_radius_arcsec` | Source aperture radius (arcsec) | — |
 | `bkg_radius_arcsec` | Background aperture radius (arcsec) | — |
 | `odf_dir` | Path to ODF working directory | — |
@@ -298,6 +298,6 @@ Key XMM-Newton-specific parameters (see [Configuration Reference](Configuration-
 
 - **`cifbuild` fails**: Check that `SAS_CCFPATH` points to a directory containing current CCF files and that `SAS_ODF` is set to the raw ODF directory (not the summary file) at the time `cifbuild` is run.
 - **`emproc`/`epproc` find no data**: Verify the ODF inner TAR was fully extracted and that `SAS_ODF` now points to the `*SUM.SAS` file.
-- **`eexpmap` fails**: Ensure the attitude file was created with `atthkgen` and that the reference image (`imageset`) was created with the same WCS grid as the event file.
+- **`eexpmap` fails**: Ensure the attitude file was created with `atthkgen` and that the reference image was created with the same WCS grid as the event file.
 
 See also [Troubleshooting](Troubleshooting) for more XMM-Newton-specific issues.
