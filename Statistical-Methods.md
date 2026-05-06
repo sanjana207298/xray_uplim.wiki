@@ -25,7 +25,7 @@ Given $N_\text{src}$ counts in the source aperture, $N_\text{bkg}$ counts in the
 
 $$\hat{S} = \frac{N_\text{src} - \alpha\, N_\text{bkg}}{t_\text{eff}}$$
 
-where $t_\text{eff}$ is the effective exposure time in the source aperture. When $\hat{S} \leq 0$ (i.e., the source aperture counts are below what is expected from the background), a standard detection upper limit is still meaningful and xray_uplim proceeds normally.
+where $t_\text{eff}$ is the effective exposure time in the source aperture. 
 
 ---
 
@@ -81,8 +81,6 @@ $$1 - \frac{\Gamma(N_\text{src}+1,\; S_\text{ul}\, t_\text{eff} + B)}{\Gamma(N_\
 
 where $\Gamma(a, x)$ is the upper incomplete Gamma function.
 
-This method is available in xray_uplim as an alternative to the marginalized method and is also used internally by the Chandra `aprates` tool.
-
 **Reference**: Kraft, Burrows & Nousek 1991, ApJ 374, 344.
 
 ### Gehrels (1986) Gaussian Approximation
@@ -111,14 +109,12 @@ where $d_{ij}$ is the distance of pixel $(i,j)$ from the PSF centroid and $\text
 
 ### EEF and Calibration
 
-The EEF is always derived from calibration files, not from an analytic approximation:
+The EEF is always derived from calibration files:
 
 - **NuSTAR**: 2D PSF FITS images from CALDB (files `nuXX2dpsfen1` through `nuXX2dpsfen6`), one per energy sub-band, tabulated at multiple off-axis angles. The EEF is computed by direct numerical integration of the image pixels.
 - **XMM-Newton**: PSF calibration stored in the SAS Current Calibration Files (CCF). SAS provides the PSF model as a function of off-axis angle and energy.
-- **Swift XRT**: King-profile PSF parameters from the bundled file `psfconst_xrt.fits` (= `swxpsf20010101v004.fits` from Moretti et al. 2005). The King profile is integrated analytically to give the EEF.
+- **Swift XRT**: King-profile PSF parameters from the bundled file `psfconst_xrt.fits` (= `swxpsf20010101v004.fits` from Moretti et al. 2005). The PSF profile is integrated analytically to give the EEF.
 - **Chandra**: CALDB PSF used internally by the `aprates` tool. When the marginalized fallback is used, the EEF is pre-computed using CIAO tools.
-
-Even though the statistical integral (finding $S_\text{ul}$ from counts) is purely analytical/numerical, the EEF value fed into the final step is a product of the calibration pipeline for each telescope.
 
 ### Conversion from Aperture to Total Count Rate
 
@@ -156,7 +152,7 @@ The spectral index $\Gamma$ is user-configurable via the `psf_gamma` parameter i
 
 ## Multi-Observation Co-Adding
 
-When multiple observations of the same source are available, their counts and exposures can be combined analytically before computing the upper limit. This is exact under the assumption that the source flux is constant across observations.
+When multiple observations of the same source are available, their counts and exposures can be combined analytically before computing the upper limit. This is exact under the _assumption that the source flux is constant across observations_.
 
 The combined quantities are:
 
