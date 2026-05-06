@@ -1,322 +1,233 @@
 # Statistical Methods
 
-This page documents all equations, statistical models, and paper references underlying `xray_uplim`. The implementation lives in `xray_uplim/statistics.py` and `xray_uplim/exposure.py`.
+This page documents all statistical methods implemented in **xray_uplim**, including the complete mathematical formulation with equations, the calibration inputs that feed those equations, and the relevant literature references.
 
 ---
 
-## Notation
+## Overview
 
-| Symbol | Meaning |
-|--------|---------|
-| N_src | Observed counts in source aperture |
-| N_bkg | Raw observed counts in background aperture/annulus |
-| B | Expected background in source aperture (= α × N_bkg) |
-| α | Area ratio: source aperture area / background area |
-| t | Effective exposure time (seconds) |
-| S | True source count rate (cts/s) — the parameter of interest |
-| EEF | Encircled Energy Fraction at radius r_src |
-| CL | Confidence level (e.g. 0.9545, 0.9973) |
+xray_uplim computes upper limits on the X-ray count rate from a source position that produces no significant detection. The workflow is:
+
+1. **Extract counts** from source and background apertures (from calibrated event files)
+2. **Compute the area ratio** between source and background apertures (using the exposure map)
+3. **Apply a statistical upper-limit method** to obtain $S_\text{ul}$, the upper limit on the net count rate in the aperture
+4. **Correct for the EEF** (encircled energy fraction) to convert the aperture count rate to a total (full-PSF) count rate upper limit
+
+The key distinction is that the _statistical integration_ in steps 3–4 is analytical (numerical quadrature), but the EEF values used as input in step 4 are derived from calibration files — NuSTAR CALDB 2D PSF images, XMM SAS CCF PSF files, or the bundled Swift `psfconst_xrt.fits`. They are not approximated by simple analytic formulae.
 
 ---
 
-## 1. Point estimate — net count rate
+## Counts and Count Rate
 
-The background-subtracted count rate is:
+### Net Count Rate Estimate
 
-```
-CR_net = (N_src - B) / t
-```
+Given $N_\text{src}$ counts in the source aperture, $N_\text{bkg}$ counts in the background aperture, and an exposure-weighted area ratio $\alpha$, the estimated net source count rate is:
 
-where `B = α × N_bkg` is the expected number of background counts inside the source aperture after rescaling by the area ratio α.
+$$\hat{S} = \frac{N_\text{src} - \alpha\, N_\text{bkg}}{t_\text{eff}}$$
 
-This is **not** an upper limit. A negative value is valid and indicates a clean non-detection.
-
-**Uncertainty** (correct Poisson error propagation through the area scaling):
-
-```
-Var(B) = α² × N_bkg     (Poisson noise on the background counts, scaled)
-
-σ_counts = √(N_src + α² × N_bkg)
-σ_CR     = σ_counts / t
-```
-
-> **Note**: The naive formula `σ = √(N_src + B)` is only valid when α = 1 (equal aperture areas), which never holds for a source circle inside a background annulus. The correct formula above is used throughout.
+where $t_\text{eff}$ is the effective exposure time in the source aperture. When $\hat{S} \leq 0$ (i.e., the source aperture counts are below what is expected from the background), a standard detection upper limit is still meaningful and xray_uplim proceeds normally.
 
 ---
 
-## 2. Background scaling — area ratio
+## Area Ratio
 
-### 2a. Geometric area ratio
+### Geometric Area Ratio
 
-For an annular background (inner radius r_in, outer radius r_out):
+For circular apertures, the geometric area ratio between source aperture of radius $r_\text{src}$ and background aperture of radius $r_\text{bkg}$ is:
 
-```
-α_geom = π r_src² / [ π(r_out² − r_in²) ]
-       = r_src² / (r_out² − r_in²)
-```
+$$\alpha_\text{geom} = \frac{\pi r_\text{src}^2}{\pi r_\text{bkg}^2} = \frac{r_\text{src}^2}{r_\text{bkg}^2}$$
 
-For a circular off-source background (radius r_bkg):
+This ratio is the default when no exposure map is provided.
 
-```
-α_geom = (r_src / r_bkg)²
-```
+### Exposure-Weighted Area Ratio
 
-### 2b. Exposure-map-weighted area ratio (implemented in xray_uplim)
+When an exposure map is available, xray_uplim computes a more accurate area ratio that accounts for spatial variations in exposure time, telescope vignetting, and chip gaps:
 
-The geometric ratio assumes equal effective exposure per unit area in both regions. In practice, vignetting causes the effective exposure to decrease with off-axis angle. For a source near the aimpoint and a background annulus at larger radii, the geometric ratio **under-estimates** the background contribution and produces a conservatively high upper limit.
+$$\alpha = \frac{\displaystyle\sum_{(i,j)\,\in\,\text{src}} E_{ij}}{\displaystyle\sum_{(i,j)\,\in\,\text{bkg}} E_{ij}}$$
 
-`xray_uplim` instead computes:
+where $E_{ij}$ is the exposure-map value (in seconds) at pixel $(i,j)$, and the sums run over all pixels inside the source and background apertures respectively.
 
-```
-α_exp = Σ_{i ∈ src} E_i  /  Σ_{j ∈ bkg} E_j
-```
-
-where `E_i` is the exposure-map value (seconds) at pixel `i`. This naturally accounts for vignetting, bad columns, and chip gaps in both apertures.
-
-The effect is largest when:
-- The source is significantly off-axis
-- The background annulus extends to much larger radii than the source aperture
-- There are chip gaps or detector edges partially clipping the background region
-
-If the background region falls entirely outside the exposure map, `xray_uplim` falls back to the geometric ratio with a warning.
-
-**Reference**: The use of exposure maps for aperture photometry is standard in X-ray astronomy; see e.g. Weisskopf et al. (2002) for Chandra and Jansen et al. (2001) for XMM.
+This is the preferred method and is used whenever an exposure map is provided to the pipeline.
 
 ---
 
-## 3. Bayesian upper limit — marginalized over background
+## Statistical Upper-Limit Methods
 
-### 3a. Statistical model
+### Primary Method: Bayesian Marginalized Upper Limit (Park et al. 2006)
 
-The generative model has two Poisson observations:
-- Source aperture: `n ~ Poisson(S·t + α·B·t)`
-- Background aperture: `m ~ Poisson(B·t)`
+The primary upper-limit method marginalizes over the uncertain background. Given $N_\text{src}$ counts in the source region, $N_\text{bkg}$ counts in the background region, and area ratio $\alpha$, the Bayesian marginalised posterior satisfies:
 
-where S is the source count rate, B is the background count rate (per unit area of the background aperture), and α = area_ratio. Both S ≥ 0 and B ≥ 0 have flat (improper) priors.
+$$P(S \leq S_\text{ul} \mid N_\text{src},\, N_\text{bkg},\, \alpha) = \text{CL}$$
 
-### 3b. Marginal posterior on S
+The posterior is computed as a weighted sum over the unknown number of background counts $j$ contributing to the source aperture:
 
-Analytically integrating over all B > 0, the marginal posterior on S is (Kraft et al. 1991, extended form with background marginalisation):
+$$P(S \leq S_\text{ul}) = \sum_{j=0}^{N_\text{bkg}} \bar{w}_j \; I\!\left(N_\text{src}+j+1,\; S_\text{ul}\, t_\text{eff}\right)$$
 
-```
-p(S | n, m) ∝ e^{−S·t}  Σ_{j=0}^{n}  w_j (S·t)^{n−j}
-```
+where $I(a, x) = P(a, x)$ is the regularised incomplete Gamma function (lower), and the unnormalized weights are:
 
-where:
+$$w_j = \binom{N_\text{bkg}}{j} \alpha^j \, \frac{\Gamma(N_\text{src}+j+1)}{(1+\alpha)^{N_\text{src}+j+1}}$$
 
-```
-w_j = C(n, j) · α^j · Γ(m+j+1) / (1 + α)^{m+j+1}
-```
+The normalized weights are $\bar{w}_j = w_j / \sum_j w_j$.
 
-and `C(n,j)` is the binomial coefficient. All terms are computed in log-space for numerical stability.
+$S_\text{ul}$ is found by numerically solving the equation above for the specified confidence level CL (default: 0.95). The method reduces to the Kraft et al. 1991 result in the limit of exactly known background.
 
-**Relationship to Kraft et al.**: Setting `j = 0` only and replacing `B` with its point estimate `α·m/t` recovers the Kraft et al. (1991) formula, which treats the background as a known fixed quantity. The full sum (all j) marginalises over background uncertainty — the two methods converge as `m → ∞`.
+**References**: Kraft, Burrows & Nousek 1991, ApJ 374, 344; Park et al. 2006, ApJ 652, 610; Wachter, Leach & Kellogg 1979, ApJ 230, 274; Primini & Kashyap 2014, ApJ 796, 24.
 
-### 3c. Cumulative distribution function
+### Kraft, Burrows & Nousek (1991) Fixed-Background Upper Limit
 
-The CDF used to find the upper limit is:
+When the background is assumed to be exactly known (i.e., $\alpha N_\text{bkg}$ is treated as a precise scalar $B$), the Poisson upper limit satisfies:
 
-```
-P(S·t ≤ L | n, m)  =  Σ_{j=0}^{n}  nt_j · P(n−j+1, L)  /  Σ nt_j
-```
+$$1 - \frac{\Gamma(N_\text{src}+1,\; S_\text{ul}\, t_\text{eff} + B)}{\Gamma(N_\text{src}+1,\; B)} = \text{CL}$$
 
-where:
-- `nt_j = w_j × Γ(n−j+1)` are the normalisation weights
-- `P(a, x) = γ(a, x) / Γ(a)` is the regularised lower incomplete gamma function (`scipy.special.gammainc`)
+where $\Gamma(a, x)$ is the upper incomplete Gamma function.
 
-The upper limit `S_ul` is the value of `S` such that:
+This method is available in xray_uplim as an alternative to the marginalized method and is also used internally by the Chandra `aprates` tool.
 
-```
-P(S ≤ S_ul | n, m) = CL
-```
+**Reference**: Kraft, Burrows & Nousek 1991, ApJ 374, 344.
 
-solved numerically with Brent's method (`scipy.optimize.brentq`).
+### Gehrels (1986) Gaussian Approximation
 
-### 3d. Key references
+For large count numbers where the Poisson distribution approaches a Gaussian, the upper limit can be approximated:
 
-- **Kraft, Burrows & Nousek (1991)** — ApJ 374, 344  
-  "Determination of Confidence Limits for Experiments with Low Numbers of Counts"  
-  Introduces the Bayesian approach to Poisson upper limits with background. The `kraft_upper_limit()` function implements their exact closed-form via the regularised incomplete Gamma function; `marginalized_upper_limit()` generalises this by summing over background uncertainty rather than fixing B.
+$$S_\text{ul} \approx \frac{N_\text{src} + 1 + \sqrt{N_\text{src} + 0.75}\cdot z_\text{CL} - B_\text{scaled}}{t_\text{eff}}$$
 
-- **Primini & Kashyap (2014)** — ApJ 796, 24  
-  "Estimating Spectral Parameters from Counts Data"  
-  Documents the mathematical framework of CIAO's `aprates` tool, which `xray_uplim` calls for Chandra analyses. Derives the same posterior marginalisation in a spectral fitting context.
+where $B_\text{scaled} = \alpha N_\text{bkg}$ is the scaled background estimate and $z_\text{CL}$ is the one-sided Gaussian $z$-score for confidence level CL (e.g., $z_{0.95} = 1.645$, $z_{0.99} = 2.326$).
 
-- **Park et al. (2006)** — ApJ 652, 610  
-  "Bayesian Estimation of Hardness Ratios: Modeling and Computations"  
-  Develops the Bayesian Poisson framework with Gamma priors for background, equivalent to the model used in `marginalized_upper_limit()`.
+This approximation can be computed without numerical root-finding and is useful as a fast check, but is not recommended for low count numbers ($N_\text{src} \lesssim 10$) where Poisson statistics are significantly non-Gaussian.
 
-- **Wachter, Leach & Kellogg (1979)** — ApJ 230, 274  
-  "Parameter Estimation in Extended X-Ray Sources"  
-  Early application of Bayesian reasoning to Poisson counting experiments in X-ray astronomy.
+**Reference**: Gehrels 1986, ApJ 303, 336.
 
 ---
 
-## 4. Kraft et al. (1991) — fixed-background limit
+## Encircled Energy Fraction (EEF)
 
-This simpler method treats B as a known constant. It is implemented in `kraft_upper_limit()` for cross-checks.
+### Definition
 
-**Model**: Prior uniform on S ≥ 0; likelihood `Poisson(N_src; S + B)`.
+The EEF at aperture radius $r$ is the fraction of the total PSF flux enclosed within that radius:
 
-The posterior CDF has an exact closed form:
+$$\text{EEF}(r) = \frac{\displaystyle\sum_{(i,j):\, d_{ij} \leq r} \text{PSF}_{ij}}{\displaystyle\sum_{i,j} \text{PSF}_{ij}}$$
 
-```
-P(S ≤ s_ul | N, B)  =  1  −  Γ(N+1, s_ul + B) / Γ(N+1, B)
-```
+where $d_{ij}$ is the distance of pixel $(i,j)$ from the PSF centroid and $\text{PSF}_{ij}$ is the PSF image value at that pixel. This is a direct numerical integration over the full 2D PSF image.
 
-where `Γ(a, x)` is the upper incomplete Gamma function (`scipy.special.gammaincc`).
+### EEF and Calibration
 
-The upper limit `s_ul` is solved by Brent's method on:
+The EEF is always derived from calibration files, not from an analytic approximation:
 
-```
-Γ(N+1, s_ul + B) / Γ(N+1, B)  =  1 − CL
-```
+- **NuSTAR**: 2D PSF FITS images from CALDB (files `nuXX2dpsfen1` through `nuXX2dpsfen6`), one per energy sub-band, tabulated at multiple off-axis angles. The EEF is computed by direct numerical integration of the image pixels.
+- **XMM-Newton**: PSF calibration stored in the SAS Current Calibration Files (CCF). SAS provides the PSF model as a function of off-axis angle and energy.
+- **Swift XRT**: King-profile PSF parameters from the bundled file `psfconst_xrt.fits` (= `swxpsf20010101v004.fits` from Moretti et al. 2005). The King profile is integrated analytically to give the EEF.
+- **Chandra**: CALDB PSF used internally by the `aprates` tool. When the marginalized fallback is used, the EEF is pre-computed using CIAO tools.
 
-**Reference**: Kraft, Burrows & Nousek (1991), ApJ 374, 344, their Eq. 9.
+Even though the statistical integral (finding $S_\text{ul}$ from counts) is purely analytical/numerical, the EEF value fed into the final step is a product of the calibration pipeline for each telescope.
 
----
+### Conversion from Aperture to Total Count Rate
 
-## 5. Gehrels (1986) — closed-form approximation
+The aperture count-rate upper limit $S_\text{ul}$ applies only to the fraction of source counts falling inside the source aperture. The total (full-PSF) count-rate upper limit is:
 
-A fast closed-form approximation for the Poisson upper limit (printed as a cross-check alongside the Bayesian marginalized result):
+$$\text{CR}_\text{tot} = \frac{S_\text{ul}}{t_\text{eff} \cdot \text{EEF}(r_\text{src})}$$
 
-```
-S_ul ≈ N_src + 1 + √(N_src + 0.75) × z_CL  −  B
-```
-
-where `z_CL = Φ⁻¹(CL)` is the inverse normal CDF (e.g. z = 1.0 for CL = 0.8413, z = 3.0 for CL = 0.9987).
-
-This approximation is slightly conservative (overestimates) at very low N_src and is exact in the large-N Gaussian limit.
-
-**Reference**: Gehrels (1986), ApJ 303, 336,  
-"Confidence Limits for Small Numbers of Events in Astrophysical Data."
+A smaller EEF (larger aperture fraction missing) raises the total count-rate upper limit accordingly.
 
 ---
 
-## 6. EEF correction — total source rate
+## Spectral Weighting for Multi-Band PSF Combination
 
-The Encircled Energy Fraction (EEF) is the fraction of a point source's photons that land inside the source aperture of radius r_src:
+When an energy band spans multiple CALDB PSF sub-band files (as for NuSTAR `full` band and for custom bands), the individual PSF images are combined with spectral weights before computing the EEF.
 
-```
-EEF(r_src, θ)  =  ∫_0^{r_src} PSF(r, θ) 2πr dr
-```
+The weight for sub-band $i$ (covering energy range $[E_{i,\text{lo}},\, E_{i,\text{hi}}]$) is proportional to the integral of the source spectral model over that sub-band. For a power-law spectrum $F(E) \propto E^{-\Gamma}$:
 
-where `θ` is the off-axis angle. `xray_uplim` reads EEF values from the observatory CALDB (NuSTAR, XMM) or from the bundled coefficient file (Swift XRT).
+$$w_i \propto \int_{E_{i,\text{lo}}}^{E_{i,\text{hi}}} E^{-\Gamma}\,dE = \frac{E_{i,\text{lo}}^{1-\Gamma} - E_{i,\text{hi}}^{1-\Gamma}}{\Gamma - 1} \qquad (\Gamma \neq 1)$$
 
-### Converting aperture rate to total source rate
+For the default $\Gamma = 2$ (a common assumption for non-thermal X-ray sources), this simplifies to:
 
-The aperture count rate `CR_ap` counts only the `EEF` fraction of source photons. The total source rate is:
+$$w_i = \frac{1}{E_{i,\text{lo}}} - \frac{1}{E_{i,\text{hi}}}$$
 
-```
-CR_tot = CR_ap / EEF
-```
+The combined PSF image is then:
 
-In `xray_uplim`, this is computed by folding EEF directly into the effective exposure of the Bayesian integral, which makes the physical model explicit. For the marginalized upper limit:
+$$\text{PSF}_\text{combined} = \sum_i \bar{w}_i \cdot \text{PSF}_i$$
 
-```
-CR_marg_total  =  marginalized_upper_limit(N_src, N_bkg, α, t × EEF, CL)
-```
+where $\bar{w}_i = w_i / \sum_i w_i$ are the normalized weights. The EEF is computed from this combined image.
 
-This is mathematically equivalent to `CR_marg_ap / EEF` — the Poisson posterior CDF transforms linearly under the change of variables S_ap → S_tot = S_ap / EEF, so the upper limit scales by 1/EEF exactly:
+The spectral index $\Gamma$ is user-configurable via the `psf_gamma` parameter in the configuration file or GUI. This weighting is applied whenever multiple calibration files are combined, which affects the NuSTAR pipeline for the `full` band and any custom bands that span multiple sub-band files.
 
-```
-P(S_tot ≤ x | ..., t·EEF) = P(S_ap ≤ x·EEF | ..., t)
-```
-
-Both formulations give identical numerical results. The `t × EEF` form is used because it states directly that the effective exposure for a total-rate measurement is the product of the live time and the detection efficiency (EEF).
-
-For the Gehrels estimate:
-
-```
-CR_gehrels_total  =  S_gehrels / (t × EEF)
-```
+**Reference**: Harrison et al. 2013, ApJ 770, 103.
 
 ---
 
-## 7. Multi-observation co-adding
+## Multi-Observation Co-Adding
 
-When combining N observations, counts and exposures are summed:
+When multiple observations of the same source are available, their counts and exposures can be combined analytically before computing the upper limit. This is exact under the assumption that the source flux is constant across observations.
 
-```
-N_src_total  = Σ_i  N_src_i
-N_bkg_total  = Σ_i  N_bkg_i
-t_total      = Σ_i  t_i
-```
+The combined quantities are:
 
-This is exact because independent Poisson random variables sum to a Poisson random variable. The combined upper limit is then computed on these totals.
+$$N_\text{tot} = \sum_k N_{\text{src},k}$$
 
-**Combined EEF** (when EEF varies across observations due to slightly different pointing):
+$$B_\text{tot} = \sum_k B_{\text{scaled},k} = \sum_k \alpha_k N_{\text{bkg},k}$$
 
-```
-EEF_eff  =  Σ_i (t_i × EEF_i) / Σ_i t_i
-```
+$$t_\text{tot} = \sum_k t_{\text{eff},k}$$
 
-This exposure-weighted average gives the EEF of a hypothetical single observation with the same total effective exposure. It is used in the combined UL calculation.
+When observations (or detectors) have different area ratios $\alpha_k$, an effective area ratio is computed that is exactly consistent with $B_\text{tot}$:
 
-**Area ratio for co-added observations**: The exposure-weighted area ratio from the first observation is used as the representative value. For analyses where the source position shifts significantly between observations, the per-observation ratios can be inspected in the CSV output.
+$$\alpha_\text{eff} = \frac{B_\text{tot}}{\displaystyle\sum_k N_{\text{bkg},k}} = \frac{\displaystyle\sum_k \alpha_k N_{\text{bkg},k}}{\displaystyle\sum_k N_{\text{bkg},k}}$$
 
----
+This ensures $\alpha_\text{eff} \times \sum_k N_{\text{bkg},k} = B_\text{tot}$ exactly, so the background prediction inside the Bayesian integral is self-consistent. (For NuSTAR, this arises when combining FPMA and FPMB, which can have slightly different vignetting-corrected area ratios.)
 
-## 8. PSF models by telescope
+The combined EEF is the exposure-time-weighted mean:
 
-### NuSTAR
+$$\text{EEF}_\text{eff} = \frac{\displaystyle\sum_k t_k \cdot \text{EEF}_k}{\displaystyle\sum_k t_k}$$
 
-NuSTAR's PSF is modelled as a **King profile** (King 1962):
+These combined values are then fed into the Bayesian marginalized method (or whichever statistical method is selected) in place of single-observation quantities.
 
-```
-PSF(r) ∝ [ 1 + (r / r_c)² ]^{−γ}
-```
-
-where `r_c` (core radius) and `γ` (slope) are read from the CALDB PSF files as a function of off-axis angle and energy band. The ARF files in CALDB provide the EEF as a function of radius, off-axis angle, and energy, so `xray_uplim` reads the EEF directly from the ARF rather than integrating the King profile numerically.
-
-**Reference**: Harrison et al. (2013), ApJ 770, 103, §3.1.
-
-### Swift XRT
-
-The Swift XRT PSF is provided as a set of polynomial coefficients in `psfconst_xrt.fits` (bundled with `xray_uplim`). The EEF is interpolated as a function of off-axis angle and energy.
-
-**Reference**: Moretti et al. (2005), SPIE 5898; Gehrels et al. (2004), ApJ 611, 1005.
-
-### XMM-Newton EPIC
-
-The XMM PSF is described by a sum of **beta-model** (Lorentzian) components parameterised in the CCF files. The EEF is evaluated at the source position and aperture radius from these calibration files.
-
-**Reference**: Jansen et al. (2001), A&A 365, L1; XMM-Newton Calibration Status Document (CAL-TN-0018).
-
-### Chandra ACIS
-
-For Chandra, `xray_uplim` calls CIAO's `aprates` tool, which uses the Chandra CALDB PSF maps and effective area calibration to compute a fully Bayesian photon flux upper limit. The PSF at Chandra's resolution depends strongly on off-axis angle (from ~0.5″ on-axis to >10″ at 10′ off-axis).
-
-**Reference**: Primini & Kashyap (2014), ApJ 796, 24; Weisskopf et al. (2002), PASP 114, 1.
+The `xray_uplim` output CSV provides all per-observation columns ($N_\text{src}$, $N_\text{bkg\_raw}$, $B_\text{scaled}$, $\alpha$, $t_\text{eff}$, $\text{EEF}$, CL) so that users can also perform the co-adding manually.
 
 ---
 
-## 9. Summary of confidence levels
+## NuSTAR PSF Off-Axis Interpolation
 
-| CL | σ-equivalent | Common use |
-|----|-------------|------------|
-| 0.6827 | 1σ | Exploratory |
-| 0.9000 | ~1.65σ | Standard upper limit |
-| 0.9545 | 2σ | 95% upper limit |
-| 0.9973 | 3σ | "3-sigma" upper limit (default) |
-| 0.9999366 | 4σ | Discovery threshold context |
+The NuSTAR CALDB provides 2D PSF images at a discrete set of off-axis angles $\theta$. For a source at off-axis angle $\theta$ that falls between two tabulated values $\theta_\text{lo}$ and $\theta_\text{hi}$, the PSF image is obtained by bilinear (linear) interpolation:
 
-`xray_uplim` accepts any list of confidence levels simultaneously.
+$$\text{PSF}(\theta) = \text{PSF}_\text{lo} + \frac{\theta - \theta_\text{lo}}{\theta_\text{hi} - \theta_\text{lo}} \left(\text{PSF}_\text{hi} - \text{PSF}_\text{lo}\right)$$
+
+The interpolation is applied pixel-by-pixel to the 2D image array. The interpolated image is then used for numerical EEF integration as described above.
 
 ---
 
-## References
+## Swift XRT King Profile
 
-| Citation | Journal | Description |
-|----------|---------|-------------|
-| Kraft, Burrows & Nousek (1991) | ApJ 374, 344 | Bayesian Poisson UL; Gamma CDF exact form |
-| Gehrels (1986) | ApJ 303, 336 | Closed-form Poisson approximation |
-| Primini & Kashyap (2014) | ApJ 796, 24 | aprates Bayesian framework |
-| Park et al. (2006) | ApJ 652, 610 | Bayesian hardness ratios; Gamma prior background |
-| Wachter, Leach & Kellogg (1979) | ApJ 230, 274 | Early Bayesian X-ray upper limits |
-| Harrison et al. (2013) | ApJ 770, 103 | NuSTAR mission; King-profile PSF |
-| Gehrels et al. (2004) | ApJ 611, 1005 | Swift mission |
-| Jansen et al. (2001) | A&A 365, L1 | XMM-Newton mission |
-| Weisskopf et al. (2002) | PASP 114, 1 | Chandra mission |
-| King (1962) | AJ 67, 471 | King profile; NuSTAR PSF model |
-| Moretti et al. (2005) | SPIE 5898 | Swift XRT PSF calibration |
+The Swift XRT PSF is described by a King profile:
+
+$$\text{PSF}(r) = A\left[1 + \left(\frac{r}{r_c}\right)^2\right]^{-\alpha}$$
+
+where $r_c$ is the core radius and $\alpha$ is the power-law slope. These parameters are energy-dependent and are stored in the bundled file `psfconst_xrt.fits`. On-axis, the Gaussian component of the full PSF model is negligible, so the profile reduces to a pure King profile to good approximation.
+
+The EEF is computed by analytically integrating this profile from $r = 0$ to $r = r_\text{src}$, then normalizing by the integral to infinity.
+
+**References**: King 1962, AJ 67, 471; Moretti et al. 2005, SPIE 5898; Gehrels et al. 2004, ApJ 611, 1005.
+
+---
+
+## Chandra: aprates
+
+For Chandra, xray_uplim calls the CIAO tool `aprates` (Primini & Kashyap 2014, ApJ 796, 24) as its primary method. `aprates` implements a Bayesian posterior that marginalizes over background and also accounts for PSF calibration internally using the Chandra CALDB. The tool returns the upper limit directly.
+
+When `aprates` is not available (CIAO not installed or initialised), xray_uplim falls back to the Bayesian marginalized method described above, using a pre-computed EEF from CIAO tools.
+
+**References**: Primini & Kashyap 2014, ApJ 796, 24; Weisskopf et al. 2002, PASP 114, 1.
+
+---
+
+## Summary of References
+
+| Method / Quantity | Reference |
+|-------------------|-----------|
+| Bayesian marginalized UL | Park et al. 2006, ApJ 652, 610 |
+| Kraft fixed-background Poisson UL | Kraft, Burrows & Nousek 1991, ApJ 374, 344 |
+| Gehrels Gaussian approximation | Gehrels 1986, ApJ 303, 336 |
+| Bayesian foundations | Wachter, Leach & Kellogg 1979, ApJ 230, 274 |
+| Chandra `aprates` | Primini & Kashyap 2014, ApJ 796, 24 |
+| NuSTAR instrument / CALDB | Harrison et al. 2013, ApJ 770, 103 |
+| Swift XRT instrument | Gehrels et al. 2004, ApJ 611, 1005 |
+| Swift XRT PSF calibration | Moretti et al. 2005, SPIE 5898 |
+| King profile | King 1962, AJ 67, 471 |
+| XMM-Newton instrument | Jansen et al. 2001, A&A 365, L1 |
+| Chandra instrument | Weisskopf et al. 2002, PASP 114, 1 |
