@@ -130,16 +130,14 @@ $$\text{EEF}_\text{eff} = \frac{t_A \cdot \text{EEF}_A + t_B \cdot \text{EEF}_B}
 
 ## Output Files
 
-All output files are written to the directory specified by `output_dir` in the configuration:
-
 | File | Description |
 |------|-------------|
-| `results_nustar_<obsid>.csv` | Per-module and combined upper limits (see [Output Files and Plots](Output-Files-and-Plots)) |
-| `results_nustar_<obsid>.xlsx` | Same data in Excel format |
-| `eef_nustar_<band>_fpma.png/pdf` | EEF curve for FPMA |
-| `eef_nustar_<band>_fpmb.png/pdf` | EEF curve for FPMB |
-| `regions_nustar_<obsid>.png/pdf` | Source and background regions on the NuSTAR image |
-| `uplim_nustar_<band>.png/pdf` | Count-rate upper-limit curve vs. aperture radius |
+| `nustar_uplim_{obsid}.csv` | Per-module and combined upper limits |
+| `nustar_uplim_{obsid}.xlsx` | Same data in Excel format |
+| `radial_{label}_{e_lo}-{e_hi}keV.png` | Log-scale radial surface-density profile |
+| `expmap_hist_{label}.png` | Exposure-map pixel distribution in source aperture |
+| `regions_{label}_{e_lo}-{e_hi}keV.png` | Sky image with source and background apertures (300 dpi) |
+| `regions_{label}_{e_lo}-{e_hi}keV.pdf` | Vector version of sky image |
 
 The regions plot (`regions_*.png/pdf`) is always generated when `save_plots=True`, regardless of whether the GUI region selector was used. Source and background positions come from the pipeline configuration.
 
@@ -154,7 +152,6 @@ Key NuSTAR-specific parameters (see [Configuration Reference](Configuration-Refe
 | `energy_band` | Band name or `(e_lo, e_hi)` tuple | `"full"` |
 | `psf_gamma` | Power-law index for spectral weighting | `2.0` |
 | `confidence_level` | Statistical confidence level | `0.95` |
-| `stat_method` | `"marginalized"`, `"kraft"`, or `"gehrels"` | `"marginalized"` |
 | `src_radius_arcsec` | Source aperture radius (arcsec) | — |
 | `bkg_radius_arcsec` | Background aperture radius (arcsec) | — |
 | `caldb_path` | Override for CALDB path | Uses `$CALDB` env var |
