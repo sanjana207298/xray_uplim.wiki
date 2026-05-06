@@ -16,8 +16,7 @@ We queried the [XMM Upper Limit Server](https://www.cosmos.esa.int/web/xmm-newto
 
 The agreement to within 0.3% confirms that the pipeline is producing correct upper limits.
 
-![XMM pn image and apertures for SN 2012ap](regions_PN_2.0-12.0keV.png)
-<img width="965" height="980" alt="regions_PN_2 0-12 0keV" src="https://github.com/user-attachments/assets/7d6f798e-f957-42b2-9c48-0b215be4761d" />
+<img width="500" height="500" alt="regions_PN_2 0-12 0keV" src="https://github.com/user-attachments/assets/7d6f798e-f957-42b2-9c48-0b215be4761d" />
 
 
 ---
@@ -40,7 +39,7 @@ $$S_\mathrm{ul} = \mathrm{CR}_\mathrm{ul} \times t_\mathrm{eff} = 3.466 \times 1
 
 This matches the analytical expectation to better than 0.02%, verifying the statistical implementation.
 
-![NuSTAR FPMB aperture on the empty region for SN 2020bvc](regions_FPMB_3.0-79.0keV.png)
+<img width="500" height="500" alt="regions_FPMB_3 0-79 0keV" src="https://github.com/user-attachments/assets/f741fb48-c579-4388-a478-dde60c63671f" />
 
 ---
 
@@ -50,7 +49,7 @@ This matches the analytical expectation to better than 0.02%, verifying the stat
 
 At zero off-axis angle ($\theta = 0'$), the encircled energy fraction (EEF) computed numerically from the on-axis extension of the NuSTAR CALDB 2D PSF should reproduce the published on-axis curve from Harrison et al. (2013) to within the expected calibration uncertainty.
 
-![NuSTAR on-axis EEF: CALDB vs Harrison et al. 2013](nustar_eef_validation_onaxis.png)
+<img width="589" height="387" alt="nustar_eef_validation_onaxis" src="https://github.com/user-attachments/assets/7c71fdbf-438a-4c43-bdb3-0acd95cfb1d4" />
 
 The overall shape of the two curves is consistent. A systematic offset is visible at intermediate radii (60–200″), most likely arising from differences in PSF normalisation between the CALDB files and the values reported by Harrison et al., who derived their curve from observations of the bright calibration source GRS 1915+105 rather than from the numerical PSF model.
 
