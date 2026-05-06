@@ -1,81 +1,96 @@
-# xray_uplim Wiki
+# xray_uplim
 
-**xray_uplim** is a unified Bayesian upper-limit calculator for X-ray non-detections. It supports four major observatories and handles aperture photometry, EEF correction, exposure-map weighting, multi-observation co-adding, and diagnostic plot generation from a single consistent interface.
-
----
-
-## Pages
-
-| Page | Description |
-|------|-------------|
-| [Installation](Installation) | Environment setup, pip install, platform notes |
-| [External Software Setup](External-Software-Setup) | HEASoft / CALDB, SAS / CCF, CIAO |
-| [NuSTAR Pipeline](NuSTAR-Pipeline) | FPMA/B extraction, EEF from CALDB PSF, multi-obsid co-adding |
-| [Swift XRT Pipeline](Swift-XRT-Pipeline) | PC/WT mode auto-detection, bundled PSF, EEF from psfconst |
-| [XMM-Newton EPIC Pipeline](XMM-Newton-EPIC-Pipeline) | MOS1/MOS2/pn, SAS CCF PSF, eexpmap exposure maps |
-| [Chandra ACIS Pipeline](Chandra-ACIS-Pipeline) | chandra_repro, aprates Bayesian flux, fluximage |
-| [Statistical Methods](Statistical-Methods) | All equations, derivations, citations |
-| [Configuration Reference](Configuration-Reference) | Every config parameter for every telescope |
-| [Output Files and Plots](Output-Files-and-Plots) | CSV/XLSX column definitions, plot descriptions |
-| [Troubleshooting](Troubleshooting) | Common errors and fixes |
+**xray_uplim** is a Python package for computing X-ray flux upper limits from non-detection observations with NuSTAR, Swift XRT, XMM-Newton EPIC, and Chandra ACIS. It implements rigorous Bayesian statistical methods (Kraft et al. 1991; Park et al. 2006) and handles the full chain from raw counts and calibration-derived encircled energy fractions (EEF) through to a final count-rate upper limit, ready for flux conversion.
 
 ---
 
-## Quick-start (GUI)
+## Features
+
+- **Four telescopes supported**: NuSTAR (FPMA + FPMB), Swift XRT (PC mode), XMM-Newton EPIC (MOS1, MOS2, pn), Chandra ACIS
+- **Multiple statistical methods**:
+  - Bayesian marginalized upper limit (Park et al. 2006; primary method for all telescopes)
+  - Kraft, Burrows & Nousek (1991) fixed-background Poisson upper limit
+  - Gehrels (1986) Gaussian approximation
+  - Chandra: `aprates` (Primini & Kashyap 2014) via CIAO as primary, marginalized Bayesian as fallback
+- **Calibration-derived EEF**: PSF encircled energy fractions are derived from telescope calibration files (NuSTAR CALDB 2D PSF images, XMM SAS CCF files, Swift bundled `psfconst_xrt.fits`, Chandra CALDB via `aprates`) and are not approximated by analytic formulae
+- **Flexible energy bands**: Seven predefined NuSTAR bands plus custom `(e_lo, e_hi)` tuples; Swift and XMM have predefined bands; spectral power-law weighting when multiple calibration sub-band files must be combined
+- **Multi-observation co-adding**: Observations from the same telescope can be stacked analytically
+- **GUI and CLI interfaces**: Interactive region selector GUI (`xray_uplim`) and non-interactive command-line interface (`xray_uplim-cli`)
+- **Rich output**: CSV and Excel summary tables, diagnostic plots (source/background regions, PSF EEF curves, count-rate UL curves)
+
+---
+
+## Supported Telescopes
+
+| Telescope | Instruments | Energy Range | PSF Method | External Software |
+|-----------|-------------|--------------|------------|-------------------|
+| NuSTAR | FPMA, FPMB | 3–79 keV | 2D PSF image from CALDB | HEASoft + CALDB |
+| Swift XRT | XRT (PC mode) | 0.3–10 keV | King profile from bundled `psfconst_xrt.fits` | None |
+| XMM-Newton | MOS1, MOS2, pn | 0.2–12 keV | CCF PSF (via SAS) | SAS + CCF |
+| Chandra | ACIS-S, ACIS-I | 0.5–10 keV | CALDB PSF via `aprates` | CIAO + CALDB |
+
+---
+
+## Quick Start
+
+### Install
 
 ```bash
-# Install (with GUI)
-git clone https://github.com/yourusername/nustar_uplim.git
-cd nustar_uplim
-pip install ".[gui]"
+pip install xray_uplim
+```
 
-# Launch
+### Launch the GUI
+
+```bash
 xray_uplim
 ```
 
-Select the observatory, fill in the data directory, ObsID, RA/Dec, and click **Run Pipeline**.
+The GUI opens an interactive region selector. Choose your telescope, point to your event file and exposure map, draw source and background regions, set your energy band and confidence level, then click **Run**. Results appear in the output directory you specify.
 
-## Quick-start (CLI / Python API)
+### Run from the Command Line
 
 ```bash
-# Print a template YAML
-xray_uplim-cli --template > config.yaml
-# Edit config.yaml, then run
-xray_uplim-cli config.yaml
+xray_uplim-cli --config my_config.yaml
 ```
 
-Or from Python:
+A YAML configuration file specifies all parameters (telescope, file paths, regions, energy band, statistical method, output directory). See [Configuration Reference](Configuration-Reference) for all options.
+
+### Minimal Python API
 
 ```python
-from xray_uplim.nustar.pipeline import run_uplim
-run_uplim(
-    base_path = "/data/NuSTAR/",
-    obsid     = "80202052002",
-    ra        = "20:17:11.36",
-    dec       = "+58:12:08.1",
-    energy_band       = "soft",
-    confidence_levels = [0.9545, 0.9973],
-    caldb_dir         = "/path/to/caldb",
-)
+from xray_uplim import Pipeline
+
+p = Pipeline.from_config("my_config.yaml")
+result = p.run()
+print(result["count_rate_ul_total"])  # total count-rate UL (cts/s)
 ```
 
 ---
 
-## Observatory coverage
+## Documentation
 
-| Observatory | Instruments | EEF source | Notes |
-|-------------|-------------|------------|-------|
-| NuSTAR | FPMA, FPMB | CALDB PSF | Both modules combined automatically |
-| Swift XRT | PC mode, WT mode | Bundled `psfconst_xrt.fits` | Mode auto-detected from event file |
-| XMM-Newton | MOS1, MOS2, pn | SAS CCF PSF files | Results per instrument, not combined |
-| Chandra ACIS | ACIS-S, ACIS-I | CIAO `aprates` + CALDB | Full Bayesian flux via `aprates` |
+| Page | Contents |
+|------|----------|
+| [Installation](Installation) | conda / venv setup, pip, editable install |
+| [External Software Setup](External-Software-Setup) | HEASoft+CALDB, SAS+CCF, CIAO |
+| [Statistical Methods](Statistical-Methods) | All equations, citations, EEF definition |
+| [NuSTAR Pipeline](NuSTAR-Pipeline) | Energy bands, 2D PSF, FPMA+FPMB combining |
+| [Swift XRT Pipeline](Swift-XRT-Pipeline) | King-profile PSF, PC mode, energy bands |
+| [XMM-Newton EPIC Pipeline](XMM-Newton-EPIC-Pipeline) | SAS preprocessing, MOS/pn, CCF PSF |
+| [Chandra ACIS Pipeline](Chandra-ACIS-Pipeline) | aprates, marginalized fallback |
+| [Configuration Reference](Configuration-Reference) | All YAML/GUI parameters |
+| [Output Files and Plots](Output-Files-and-Plots) | CSV columns, plots, Excel |
+| [Troubleshooting](Troubleshooting) | Common issues per telescope |
 
 ---
 
-## Method summary
+## Citation
 
-The primary upper limit is **Bayesian marginalized** (Kraft, Burrows & Nousek 1991; extended to marginalise over background), which integrates over the unknown background rate using a Gamma prior informed by the raw background counts. A Gehrels (1986) closed-form estimate is always printed as a cross-check.
+If you use **xray_uplim** in published work, please cite the relevant statistical references:
 
-**Area ratio** — the conversion factor between background and source aperture — is computed from the **exposure map**, accounting for vignetting differences between the source and background positions.
+- Kraft, Burrows & Nousek 1991, ApJ 374, 344
+- Park et al. 2006, ApJ 652, 610
+- Gehrels 1986, ApJ 303, 336
+- Primini & Kashyap 2014, ApJ 796, 24 (Chandra `aprates`)
 
-See [Statistical Methods](Statistical-Methods) for full equations.
+And the relevant telescope calibration papers for your instrument (see individual pipeline pages).
