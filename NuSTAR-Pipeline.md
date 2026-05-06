@@ -33,7 +33,7 @@ Single-band entries (e.g., `soft`, `iron`) use one CALDB file directly and requi
 
 The NuSTAR CALDB provides the PSF as full **2D image FITS files** for each of the six energy sub-bands. Each file contains PSF images tabulated at a discrete set of off-axis angles $\theta$ (typically 0, 1, 2, 3, 5, 7 arcmin and beyond). The images represent the spatial distribution of photons from a point source at the corresponding off-axis angle.
 
-xray_uplim reads these FITS images directly from CALDB. There is no analytic PSF formula used in the NuSTAR pipeline — the EEF is computed purely by numerical integration of the 2D pixel arrays.
+xray_uplim reads these FITS images directly from CALDB. There is no analytic PSF formula used in the NuSTAR pipeline so the EEF is computed purely by numerical integration of the 2D pixel arrays.
 
 ### Off-Axis Interpolation
 
