@@ -1,133 +1,98 @@
 # Installation
 
-This page describes how to install **xray_uplim** in a clean Python environment. The package requires Python 3.9 or later and depends on standard scientific Python libraries (NumPy, SciPy, Astropy, Matplotlib).
+**xray_uplim** is not on PyPI. Installation is from the cloned repository using `pip install .`, which reads `setup.py` and installs all Python dependencies automatically into your active environment.
 
-External astronomy software (HEASoft, SAS, CIAO) is **not** installed by pip; see [External Software Setup](External-Software-Setup) for those instructions.
+External astronomy software (HEASoft, SAS, CIAO) is not installed by pip — see [External Software Setup](External-Software-Setup) for those instructions.
 
 ---
 
-## 1. Create a Python Environment
+## 1. Clone the repository
 
-It is strongly recommended to install `xray_uplim` in an isolated environment to avoid dependency conflicts.
+```bash
+git clone https://github.com/yourusername/xray_uplim.git
+cd xray_uplim
+```
 
-### Option A: conda (recommended)
+---
 
+## 2. Create a dedicated Python environment (recommended)
+
+**conda:**
 ```bash
 conda create -n xray_uplim python=3.11
 conda activate xray_uplim
 ```
 
-Install core scientific dependencies via conda before pip (faster and avoids binary incompatibilities):
-
-```bash
-conda install numpy scipy astropy matplotlib
-```
-
-### Option B: venv (standard library)
-
+**venv (macOS / Linux):**
 ```bash
 python3 -m venv xray_uplim_env
-source xray_uplim_env/bin/activate   # macOS / Linux
-# xray_uplim_env\Scripts\activate    # Windows
+source xray_uplim_env/bin/activate
+```
+
+**venv (Windows):**
+```bat
+python -m venv xray_uplim_env
+xray_uplim_env\Scripts\activate.bat
 ```
 
 ---
 
-## 2. Install xray_uplim
+## 3. Install the package
 
-### From PyPI (stable release)
+All core Python dependencies are installed automatically by pip.
 
+**Core package (CLI only, no GUI):**
 ```bash
-pip install xray_uplim
+pip install .
 ```
 
-### From a Git repository or tarball
-
-If you have received a source tarball (`xray_uplim-X.Y.Z.tar.gz`):
-
+**With desktop GUI (adds PySide6):**
 ```bash
-pip install xray_uplim-X.Y.Z.tar.gz
+pip install ".[gui]"
 ```
 
-To install directly from the GitHub repository:
-
+**Editable / development install:**
 ```bash
-pip install git+https://github.com/your-org/xray_uplim.git
+pip install -e ".[gui]"
 ```
 
-### Editable (development) install
+Use the editable install if you plan to modify the source — changes take effect immediately without reinstalling.
 
-Clone the repository and install in editable mode so that source changes take effect immediately without reinstalling:
-
-```bash
-git clone https://github.com/your-org/xray_uplim.git
-cd xray_uplim
-pip install -e .
-```
-
-An editable install is useful if you plan to modify the code or contribute changes.
+> **macOS + conda note**: If you see `qt.qpa.plugin: Could not find the Qt platform plugin 'cocoa'` when launching the GUI, this is a known issue with pip-installed PySide6 in conda environments. `xray_uplim` detects and fixes this automatically — no manual action needed.
 
 ---
 
-## 3. Verify the Installation
+## Python dependencies
 
-After installation, two command-line entry points should be available:
+These are all installed automatically by `pip install .`:
 
-```bash
-xray_uplim --version      # launches GUI (or prints version)
-xray_uplim-cli --help     # prints CLI help
-```
-
-From Python:
-
-```python
-import xray_uplim
-print(xray_uplim.__version__)
-```
-
-If the import succeeds without errors, the package is correctly installed.
+| Package | Version | Purpose |
+|---------|---------|---------|
+| numpy | ≥ 1.21 | Array maths |
+| scipy | ≥ 1.7 | Statistics, integration |
+| astropy | ≥ 5.0 | FITS I/O, coordinate conversion |
+| matplotlib | ≥ 3.4 | Plots and interactive region selector |
+| openpyxl | ≥ 3.0 | Excel (.xlsx) output |
+| pyyaml | ≥ 6.0 | YAML config files (CLI mode) |
+| PySide6 | ≥ 6.4 | Desktop GUI *(optional — `pip install ".[gui]"`)* |
 
 ---
 
-## 4. Optional Dependencies
+## Python version
 
-| Dependency | Purpose | Install |
-|------------|---------|---------|
-| `openpyxl` | Writing `.xlsx` output files | `pip install openpyxl` |
-| `PyQt5` or `PyQt6` | GUI region selector | Usually bundled; if missing: `pip install PyQt5` |
-| `regions` (astropy) | DS9-format region file I/O | `pip install regions` |
-
-The GUI (`xray_uplim` command) requires a working Qt installation. On headless servers, the CLI (`xray_uplim-cli`) is available without Qt.
+Python ≥ 3.8 is required.
 
 ---
 
-## 5. External Astronomy Software
+## External astronomy software
 
-xray_uplim itself installs via pip, but the underlying telescope calibration pipelines require separate software:
+`xray_uplim` itself installs via pip, but the underlying telescope calibration pipelines require separate software installed outside of Python:
 
 | Telescope | Software | Required for |
 |-----------|----------|-------------|
-| NuSTAR | HEASoft + CALDB | Accessing 2D PSF CALDB files |
-| XMM-Newton | SAS + CCF | Event processing, exposure maps, PSF |
-| Chandra | CIAO + CALDB | `aprates` tool |
-| Swift XRT | None | PSF file bundled with xray_uplim |
+| NuSTAR | [HEASoft](https://heasarc.gsfc.nasa.gov/docs/software/heasoft/) + NuSTAR CALDB | EEF via 2D PSF CALDB files |
+| Swift XRT | None | PSF coefficient file bundled with `xray_uplim` |
+| XMM-Newton | [SAS](https://www.cosmos.esa.int/web/xmm-newton/sas) ≥ 20 + CCF files | Event processing, exposure maps, PSF calibration |
+| Chandra | [CIAO](https://cxc.cfa.harvard.edu/ciao/) ≥ 4.15 | `aprates`, `chandra_repro`, `fluximage` |
 
-See [External Software Setup](External-Software-Setup) for detailed installation and configuration instructions.
-
----
-
-## 6. Updating
-
-To update to the latest version:
-
-```bash
-pip install --upgrade xray_uplim
-```
-
-For an editable install from git:
-
-```bash
-cd xray_uplim
-git pull
-pip install -e .
-```
+See [External Software Setup](External-Software-Setup) for detailed instructions.
