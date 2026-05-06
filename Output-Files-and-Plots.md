@@ -1,133 +1,143 @@
 # Output Files and Plots
 
-All output is written to the `ul_products/` subdirectory inside the observation directory. For NuSTAR, Swift, and Chandra this is `base_path/{obsid}/ul_products/`. For XMM it is `data_dir/ul_products/`.
+**xray_uplim** writes results to the directory specified by `output_dir` in the configuration. This page describes all output files: the CSV results table (with full column definitions), the Excel workbook, and the diagnostic plots.
 
 ---
 
-## CSV and Excel files
+## Results CSV
 
-### File naming
+The primary output is a CSV file named:
 
-| Telescope | Filename pattern |
-|-----------|-----------------|
-| NuSTAR | `nustar_uplim_{obsid}.csv` / `.xlsx` |
-| Swift | `swift_uplim_{obsid}.csv` / `.xlsx` |
-| XMM | `xmm_uplim_{obsid}.csv` / `.xlsx` |
-| Chandra | `chandra_uplim_{obsid}.csv` / `.xlsx` |
+```
+results_<telescope>_<obsid>.csv
+```
 
-For co-added observations the obsid is the combined label, e.g. `80202052002+80202052004`.
+For example: `results_nustar_60001110.csv`, `results_swift_00034567.csv`, `results_xmm_0112530401.csv`.
 
-The Excel file is generated with **openpyxl** and preserves obsid strings with leading zeros as text (critical for Swift and Chandra obsids that begin with 0).
+Each row in the CSV corresponds to one instrument or module. For NuSTAR, there are three rows: FPMA, FPMB, and the combined FPMA+FPMB result. For XMM-Newton, there is one row per processed instrument (MOS1, MOS2, pn). For Swift XRT and Chandra ACIS, there is one row per observation.
 
-### Column definitions (NuSTAR)
+### CSV Column Definitions
 
 | Column | Units | Description |
 |--------|-------|-------------|
-| `result_type` | — | `'individual'` (per-obs) or `'combined'` (co-added or multi-module) |
-| `obsid` | — | Observation ID string |
-| `date_obs` | ISO 8601 | DATE-OBS from event file header |
-| `module` | — | `'A'`, `'B'`, or `'AB'` (combined) |
-| `energy_lo_kev` | keV | Lower bound of energy band |
-| `energy_hi_kev` | keV | Upper bound of energy band |
-| `N_src` | counts | Raw counts in source aperture |
-| `N_bkg_raw` | counts | Raw counts in background region |
-| `B_scaled` | counts | Expected background in source aperture = `N_bkg_raw × α` |
-| `area_ratio` | — | Exposure-weighted α = Σ E_src / Σ E_bkg |
-| `t_eff_s` | seconds | Effective exposure time (from exposure map) |
-| `theta_arcmin` | arcmin | Source off-axis angle (from CALDB pointing header) |
-| `eef` | — | Encircled energy fraction at `r_src` and `theta` |
-| `psf_file` | — | Basename(s) of CALDB PSF/ARF file(s) used |
-| `eef_extrapolated` | bool | True if off-axis angle exceeded CALDB limit |
-| `eef_capped` | — | EEF at CALDB limit angle (if extrapolated) |
-| `eef_extrap` | — | EEF extrapolated beyond CALDB limit |
-| `confidence_level` | — | One-sided CL (e.g. 0.9973) |
-| `CR_net` | cts/s | Net count rate point estimate = (N_src − B) / t |
-| `CR_sigma` | cts/s | 1σ uncertainty on CR_net |
-| `CR_marg_aperture` | cts/s | Bayesian marginalized UL on aperture rate |
-| `CR_marg_total` | cts/s | Bayesian marginalized UL on total source rate (EEF-corrected) |
-| `S_gehrels` | counts | Gehrels (1986) source count upper limit |
-| `CR_gehrels_aperture` | cts/s | Gehrels aperture count-rate UL = S_gehrels / t |
-| `CR_gehrels_total` | cts/s | Gehrels total count-rate UL = S_gehrels / (t × EEF) |
+| `telescope` | — | Telescope name (e.g., `nustar`, `swift`, `xmm`, `chandra`) |
+| `instrument` | — | Instrument/module identifier (e.g., `FPMA`, `FPMB`, `combined`, `MOS1`, `pn`) |
+| `observation_id` | — | Observation identifier from configuration |
+| `energy_band` | — | Named band or `(e_lo, e_hi)` tuple |
+| `energy_lo_keV` | keV | Lower energy of the band |
+| `energy_hi_keV` | keV | Upper energy of the band |
+| `N_src` | counts | Raw counts in the source aperture |
+| `N_bkg_raw` | counts | Raw counts in the background aperture (before scaling) |
+| `B_scaled` | counts | Background counts scaled to source aperture area: $\alpha \cdot N_\text{bkg\_raw}$ |
+| `area_ratio` | — | Exposure-weighted area ratio $\alpha = \sum_\text{src} E_{ij} / \sum_\text{bkg} E_{ij}$ |
+| `t_eff_s` | seconds | Effective exposure time in the source aperture |
+| `eef` | — | Encircled energy fraction at the source aperture radius (0 < EEF ≤ 1) |
+| `src_radius_arcsec` | arcsec | Source aperture radius |
+| `bkg_radius_arcsec` | arcsec | Background aperture outer radius |
+| `src_ra_deg` | degrees | Source right ascension (J2000) |
+| `src_dec_deg` | degrees | Source declination (J2000) |
+| `off_axis_arcsec` | arcsec | Source off-axis angle (NuSTAR and Chandra only) |
+| `confidence_level` | — | Confidence level used (e.g., 0.95) |
+| `stat_method` | — | Statistical method used (`marginalized`, `kraft`, `gehrels`, or `aprates`) |
+| `count_rate_ul_aperture` | cts/s | Count-rate upper limit within the source aperture (not EEF-corrected) |
+| `count_rate_ul_total` | cts/s | Total count-rate upper limit corrected for EEF: $S_\text{ul} / (t_\text{eff} \cdot \text{EEF})$ |
+| `psf_gamma` | — | Spectral index used for PSF weighting (NuSTAR only) |
+| `caldb_version` | — | CALDB version string (where applicable) |
+| `notes` | — | Any warnings or special conditions (e.g., `"aprates fallback used"`) |
 
-Swift and XMM CSV columns are the same structure with `mode` (Swift) or `instrument` (XMM) instead of `module`, and EEF-related columns appropriate to each telescope.
+### Using the CSV for Manual Co-Adding
 
----
+The CSV contains all columns necessary to manually co-add observations or combine MOS1 and MOS2. The required columns are: `N_src`, `N_bkg_raw`, `B_scaled`, `area_ratio`, `t_eff_s`, `eef`, `confidence_level`.
 
-## Diagnostic plots
-
-Three plot types are generated per instrument/module per observation.
-
-### 1. Radial surface-density profile
-
-**File**: `radial_{label}_{band}keV.png`
-
-A log-scale step histogram of the radial surface density of events (counts per arcsec²) as a function of angular separation from the source position. Shows:
-
-- **Navy step line** — observed event radial profile
-- **Orangered vertical line** — source aperture radius
-- **Limegreen vertical line** — background inner radius (annulus inner edge)
-- **Grey vertical line** — background outer radius
-- **Grey hatched region** — background annulus
-
-Purpose: verify that the source region is sized appropriately and that any source is not leaking into the background annulus.
-
-### 2. Exposure map histogram
-
-**File**: `expmap_hist_{label}.png`
-
-A histogram of exposure-map pixel values (seconds) within the source aperture. Shows:
-
-- **Navy bars** — histogram of pixel exposure values
-- **Orangered dashed line** — median
-- **Limegreen dashed line** — mean
-- **Magenta dashed line** — PSF-weighted mean (if computed)
-
-Purpose: check for chip gaps (zero-exposure pixels), vignetting uniformity, and identify which summary statistic is most representative.
-
-### 3. Sky region image
-
-**File**: `regions_{label}_{band}keV.png` and `.pdf`
-
-A 300 dpi sky image with aperture overlays:
-
-- **Tomato circle** — source aperture (solid, lw=2.2)
-- **Orange circles** — background annulus outer and inner edges (solid/dashed, lw=2.0)
-- **Compass rose and scale bar** — orientation and angular scale
+See [Statistical Methods — Multi-Observation Co-Adding](Statistical-Methods#multi-observation-co-adding) for the equations.
 
 ---
 
-## Primary vs. cross-check results
+## Results Excel Workbook
 
-| Column | Method | Recommended? |
-|--------|--------|-------------|
-| `CR_marg_aperture` | Bayesian marginalised (Kraft et al. 1991 extended) | **Primary result** |
-| `CR_marg_total` | Same, EEF-corrected total source rate | **Primary result** when EEF available |
-| `CR_gehrels_aperture` | Gehrels (1986) approximation | Cross-check only |
-| `CR_gehrels_total` | Gehrels + EEF | Cross-check only |
-| `CR_net` / `CR_sigma` | Point estimate (not an UL) | Sanity check; may be negative |
+An Excel file is written alongside the CSV:
 
----
-
-## Working with multiple confidence levels
-
-Each confidence level generates a separate row in the CSV. Filter by the `confidence_level` column:
-
-```python
-import pandas as pd
-df = pd.read_csv("ul_products/nustar_uplim_80202052002.csv")
-df_3sig = df[df['confidence_level'] == 0.9973]
-print(df_3sig[['module', 'CR_marg_total', 'eef']].to_string())
+```
+results_<telescope>_<obsid>.xlsx
 ```
 
+The workbook contains the same data as the CSV in a formatted worksheet, with column headers and appropriate number formatting applied. Multiple observations (if configured) appear as additional sheets.
+
+**Requires**: `openpyxl` Python package (`pip install openpyxl`). If not installed, the Excel file is skipped and a warning is printed; the CSV is always written.
+
 ---
 
-## Reading the Excel file
+## Diagnostic Plots
 
-In Excel or pandas:
+All plots are saved in both PNG and PDF formats when `save_plots: true` (the default). PNG is suitable for quick inspection; PDF is vector format suitable for publications.
 
-```python
-df = pd.read_excel("ul_products/nustar_uplim_80202052002.xlsx",
-                   dtype={'obsid': str})   # preserve leading zeros
+### 1. Regions Plot (`regions_*.png/pdf`)
+
+```
+regions_<telescope>_<obsid>.png
+regions_<telescope>_<obsid>.pdf
 ```
 
-The `.xlsx` file is identical in content to the `.csv` but with obsid columns pre-formatted as text to avoid Excel dropping leading zeros.
+Shows the source and background apertures overlaid on the X-ray image. The source aperture is drawn as a solid circle; the background aperture is drawn as a dashed circle (or annulus if an inner radius is set). The source position is marked with a cross.
+
+**Important**: The regions plot is **always generated** when `save_plots=True`, regardless of whether the GUI region selector was used to define the regions. Source and background positions come from the pipeline configuration (YAML file or GUI settings). This makes the regions plot a useful verification tool even in fully automated CLI runs.
+
+### 2. EEF Curve (`eef_*.png/pdf`)
+
+```
+eef_<telescope>_<band>_<instrument>.png
+eef_<telescope>_<band>_<instrument>.pdf
+```
+
+Shows the EEF as a function of aperture radius (arcsec). A vertical dashed line marks the chosen source aperture radius, and a horizontal dashed line marks the corresponding EEF value (which appears in the `eef` column of the CSV).
+
+For NuSTAR, separate EEF plots are produced for FPMA and FPMB, and one for the exposure-weighted combined EEF. For XMM-Newton, one plot per instrument.
+
+The EEF is always derived from calibration files (CALDB 2D PSF images for NuSTAR, CCF PSF for XMM, bundled King-profile file for Swift, CALDB via aprates for Chandra).
+
+### 3. Upper-Limit Curve (`uplim_*.png/pdf`)
+
+```
+uplim_<telescope>_<band>.png
+uplim_<telescope>_<band>.pdf
+```
+
+Shows the count-rate upper limit (total, EEF-corrected) as a function of source aperture radius, evaluated over a range of radii. This plot is useful for choosing the optimal aperture radius that minimises the upper limit.
+
+The chosen aperture radius (from the configuration) is marked with a vertical dashed line, and the corresponding upper limit is marked with a horizontal dashed line.
+
+---
+
+## File Naming Summary
+
+| File type | Naming pattern |
+|-----------|---------------|
+| CSV results | `results_<tel>_<obsid>.csv` |
+| Excel results | `results_<tel>_<obsid>.xlsx` |
+| Regions plot | `regions_<tel>_<obsid>.{png,pdf}` |
+| EEF plot | `eef_<tel>_<band>_<instr>.{png,pdf}` |
+| Upper-limit curve | `uplim_<tel>_<band>.{png,pdf}` |
+
+Where `<tel>` is the telescope short name (`nustar`, `swift`, `xmm`, `chandra`), `<obsid>` is the observation ID from the configuration, `<band>` is the energy band name or `custom`, and `<instr>` is the instrument/module name.
+
+---
+
+## Example Output Directory
+
+After running the NuSTAR pipeline with observation ID `60001110` and `full` band:
+
+```
+results/nustar_uplim/
+├── results_nustar_60001110.csv
+├── results_nustar_60001110.xlsx
+├── regions_nustar_60001110.png
+├── regions_nustar_60001110.pdf
+├── eef_nustar_full_FPMA.png
+├── eef_nustar_full_FPMA.pdf
+├── eef_nustar_full_FPMB.png
+├── eef_nustar_full_FPMB.pdf
+├── eef_nustar_full_combined.png
+├── eef_nustar_full_combined.pdf
+├── uplim_nustar_full.png
+└── uplim_nustar_full.pdf
+```
