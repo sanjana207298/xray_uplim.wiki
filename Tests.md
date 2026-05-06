@@ -47,7 +47,7 @@ This matches the analytical expectation to better than 0.02%, verifying the stat
 
 **Reference:** Harrison et al. 2013, ApJ 770, 103.
 
-At zero off-axis angle ($\theta = 0'$), the encircled energy fraction (EEF) computed numerically from the on-axis extension of the NuSTAR CALDB 2D PSF should reproduce the published on-axis curve from Harrison et al. (2013) to within the expected calibration uncertainty.
+At zero off-axis angle ($\theta = 0''$), the encircled energy fraction (EEF) computed numerically from the on-axis extension of the NuSTAR CALDB 2D PSF should reproduce the published on-axis curve from Harrison et al. (2013) to within the expected calibration uncertainty.
 
 <img width="589" height="387" alt="nustar_eef_validation_onaxis" src="https://github.com/user-attachments/assets/7c71fdbf-438a-4c43-bdb3-0acd95cfb1d4" />
 
