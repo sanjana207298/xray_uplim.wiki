@@ -70,15 +70,16 @@ Python ≥ 3.8 is required.
 
 These are all installed automatically by `pip install .`:
 
-| Package | Version |
-|---------|---------|
-| numpy | ≥ 1.21 | 
-| scipy | ≥ 1.7 | 
-| astropy | ≥ 5.0 | 
-| matplotlib | ≥ 3.4 | 
-| openpyxl | ≥ 3.0 | 
-| pyyaml | ≥ 6.0 | 
-| PySide6 | ≥ 6.4 | 
+| Package | Version | Purpose |
+|---------|---------|---------|
+| numpy | ≥ 1.21 | Array maths |
+| scipy | ≥ 1.7 | Statistics, integration |
+| astropy | ≥ 5.0 | FITS I/O, coordinate conversion |
+| matplotlib | ≥ 3.4 | Plots and interactive region selector |
+| openpyxl | ≥ 3.0 | Excel (.xlsx) output |
+| pyyaml | ≥ 6.0 | YAML config files (`xray_uplim-cli`) |
+
+PySide6 ≥ 6.4 is an optional dependency installed only by `pip install ".[gui]"`.
 
 ---
 
