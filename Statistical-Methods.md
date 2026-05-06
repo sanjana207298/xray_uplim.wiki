@@ -13,7 +13,7 @@ xray_uplim computes upper limits on the X-ray count rate from a source position 
 3. **Apply a statistical upper-limit method** to obtain $S_\text{ul}$, the upper limit on the net count rate in the aperture
 4. **Correct for the EEF** (encircled energy fraction) to convert the aperture count rate to a total (full-PSF) count rate upper limit
 
-The key distinction is that the _statistical integration_ in steps 3–4 is analytical (numerical quadrature), but the EEF values used as input in step 4 are derived from calibration files — NuSTAR CALDB 2D PSF images, XMM SAS CCF PSF files, or the bundled Swift `psfconst_xrt.fits`. They are not approximated by simple analytic formulae.
+The _statistical integration_ in steps 3–4 is analytical (numerical quadrature), but the EEF values used as input in step 4 are derived from calibration files — NuSTAR CALDB 2D PSF images, XMM SAS CCF PSF files, or the bundled Swift `psfconst_xrt.fits` and not approximated by simple analytic formulae.
 
 ---
 
