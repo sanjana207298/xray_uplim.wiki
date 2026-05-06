@@ -58,8 +58,6 @@ pip install -e ".[gui]"
 
 Use the editable install if you plan to modify the source — changes take effect immediately without reinstalling.
 
-> **macOS + conda note**: If you see `qt.qpa.plugin: Could not find the Qt platform plugin 'cocoa'` when launching the GUI, this is a known issue with pip-installed PySide6 in conda environments. `xray_uplim` detects and fixes this automatically — no manual action needed.
-
 ---
 
 ## Python dependencies
