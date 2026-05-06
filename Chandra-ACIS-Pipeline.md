@@ -1,16 +1,12 @@
 # Chandra ACIS Pipeline
 
-This page documents how **xray_uplim** processes Chandra ACIS observations to produce a count-rate upper limit. The pipeline uses the CIAO tool `aprates` as its primary method, with a Bayesian marginalized fallback when CIAO is not available.
-
-**Requirements**: CIAO installed and initialised, with the Chandra CALDB. See [External Software Setup](External-Software-Setup).
-
----
-
-## Overview
+This page documents how **xray_uplim** processes Chandra ACIS observations to produce a count-rate upper limit. 
 
 Chandra ACIS covers 0.5–10 keV with sub-arcsecond angular resolution (on-axis). xray_uplim supports both ACIS-S and ACIS-I configurations.
 
 The primary method for Chandra is the CIAO tool **`aprates`** (Primini & Kashyap 2014), which implements a Bayesian posterior marginalising over background and uses the Chandra CALDB PSF calibration internally. When `aprates` is not available, xray_uplim falls back to the Bayesian marginalized method described in [Statistical Methods](Statistical-Methods), using an EEF pre-computed from CIAO tools.
+
+**Requirements**: CIAO installed and initialised, with the Chandra CALDB. See [External Software Setup](External-Software-Setup).
 
 **References**: Weisskopf et al. 2002, PASP 114, 1 (Chandra); Primini & Kashyap 2014, ApJ 796, 24 (`aprates`).
 
