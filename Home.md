@@ -7,7 +7,7 @@
 ## Features
 
 - **Telescopes supported**: NuSTAR (FPMA + FPMB), Swift XRT (PC mode), XMM-Newton EPIC (MOS1, MOS2, pn), Chandra ACIS
-- **Multiple statistical methods**:
+- **Statistical methods**:
   - Bayesian marginalized upper limit (Park et al. 2006; primary method for all telescopes)
   - Kraft, Burrows & Nousek (1991) fixed-background Poisson upper limit
   - Gehrels (1986) Gaussian approximation
