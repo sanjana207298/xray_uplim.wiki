@@ -83,4 +83,5 @@ See [Configuration Reference](Configuration-Reference) for all parameters.
 | [Configuration Reference](Configuration-Reference) | All parameters for `run_uplim.py` and `xray_uplim-cli` |
 | [Output Files and Plots](Output-Files-and-Plots) | CSV columns, plots, Excel |
 | [Troubleshooting](Troubleshooting) | Common issues per telescope |
+| [Flux & Luminosity Conversion](Flux & Luminosity Conversion) | Methods used |
 | [Tests](Tests) | Sanity checks |
