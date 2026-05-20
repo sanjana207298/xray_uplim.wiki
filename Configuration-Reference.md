@@ -151,7 +151,7 @@ SWIFT = dict(
 
 ```python
 XMM = dict(
-    data_dir          = "/path/to/XMM/ODF/",   # ODF working directory (epproc/emproc output)
+    data_dir          = "/path/to/XMM/data/",   # directory of the obj with obs id(s) #ODF directory has epproc/emproc output
     obsid             = "0881990901",            # or list: ["0881990901", "0881990902"]
     ra                = "05:00:13.721",
     dec               = "-03:20:51.22",
