@@ -1,6 +1,6 @@
 # xray_uplim
 
-**xray_uplim** is a Python package for computing X-ray flux upper limits from non-detection observations with NuSTAR, Swift XRT, XMM-Newton EPIC, and Chandra ACIS. It implements rigorous Bayesian statistical methods (Kraft et al. 1991; Park et al. 2006) and handles the full chain from raw counts and calibration-derived encircled energy fractions (EEF) through to a final count-rate upper limit, which can be converted to flux using PIMMS.
+**xray_uplim** is a Python package for computing X-ray flux upper limits from non-detection observations with NuSTAR, Swift XRT, XMM-Newton EPIC, and Chandra ACIS. It implements rigorous Bayesian statistical methods (Kraft et al. 1991; Park et al. 2006) and handles the full chain from raw counts and calibration-derived encircled energy fractions (EEF) through to a final count-rate upper limit, and optionally, an upper limit on flux and luminosity.
 
 ---
 
