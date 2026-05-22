@@ -36,7 +36,7 @@
 ### Install
 
 ```bash
-git clone https://github.com/sanjana207298/xray_uplim.git
+git clone https://github.com/sanjanagupta02/xray_uplim.git
 cd xray_uplim
 pip install ".[gui]"
 ```
