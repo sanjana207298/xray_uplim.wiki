@@ -9,7 +9,7 @@ External astronomy software (HEASoft, SAS, CIAO) is not installed by pip — see
 ## 1. Clone the repository
 
 ```bash
-git clone https://github.com/sanjana207298/xray_uplim.git
+git clone https://github.com/sanjanagupta02/xray_uplim.git
 cd xray_uplim
 ```
 
